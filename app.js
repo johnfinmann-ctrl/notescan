@@ -641,27 +641,40 @@ let newWorkerWaiting = false;
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
 
-  navigator.serviceWorker.register('/service-worker.js')
+  // VIGTIGT: Relativ sti (ikke '/service-worker.js') – fungerer på GitHub Pages
+  // /notescan/service-worker.js registreres med scope /notescan/
+  navigator.serviceWorker.register('./service-worker.js')
     .then(reg => {
       swRegistration = reg;
-      console.log('[NoteScan] Service Worker registreret:', reg.scope);
+      console.log('[NoteScan] Service Worker registreret. Scope:', reg.scope);
+
+      // Tjek om der allerede venter en opdatering
+      if (reg.waiting) {
+        newWorkerWaiting = true;
+        showUpdateBanner();
+      }
 
       reg.addEventListener('updatefound', () => {
         const newWorker = reg.installing;
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            // Ny version klar
             newWorkerWaiting = true;
             showUpdateBanner();
           }
         });
       });
+
+      // Periodisk opdateringstjek (hvert 60. minut)
+      setInterval(() => reg.update(), 60 * 60 * 1000);
     })
     .catch(err => console.error('[NoteScan] SW fejl:', err));
 
-  // Lyt efter kontrolskifte (reload krævet)
+  // Lyt efter kontrolskifte → reload for at aktivere ny version
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (newWorkerWaiting) window.location.reload();
+    if (newWorkerWaiting) {
+      newWorkerWaiting = false;
+      window.location.reload();
+    }
   });
 }
 
