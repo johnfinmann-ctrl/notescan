@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="da" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="NoteScan AI – Tal. Gem. Handl. Din intelligente noteapp med prompt-generator." />
+  <meta name="theme-color" content="#1a2f4a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NoteScan AI" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="NoteScan AI" />
+  <meta property="og:description" content="Tal. Gem. Handl. – Din intelligente noteapp." />
+  <meta property="og:type" content="website" />
+
+  <title>NoteScan AI</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Icons -->
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+<!-- ══════════════════════════════════════════════
+     UPDATE BANNER
+══════════════════════════════════════════════ -->
+<div id="update-banner" class="update-banner" role="alert" aria-live="polite">
+  <span>🔄 Ny version klar</span>
+  <button id="btn-update" class="update-banner-btn">Opdater nu</button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- ── HEADER ── -->
+  <header class="app-header" role="banner">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">📝</div>
+        <div class="brand-text">
+          <h1>NoteScan AI</h1>
+          <p class="tagline">Tal. Gem. Handl.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-settings" class="btn-icon" aria-label="Indstillinger og privatliv" title="Privatliv & Sikkerhed">
+          🔒
+        </button>
+      </div>
+    </div>
+
+    <!-- Søgefelt -->
+    <div class="search-container" role="search">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input id="search-input"
+             type="search"
+             class="search-input"
+             placeholder="Søg i noter…"
+             autocomplete="off"
+             autocorrect="off"
+             spellcheck="false"
+             aria-label="Søg i noter" />
+      <button id="search-clear" class="search-clear" aria-label="Ryd søgning">✕</button>
+    </div>
+  </header>
+
+  <!-- ── KATEGORIFILTER ── -->
+  <nav class="category-filter" id="category-bar" role="navigation" aria-label="Filtrer efter kategori">
+    <!-- Udfyldes af JS -->
+  </nav>
+
+  <!-- ── INDHOLD ── -->
+  <main class="main-content" role="main">
+
+    <!-- Ny note knap -->
+    <button id="btn-new-note-top" class="new-note-btn" aria-label="Opret ny note">
+      <span class="btn-plus" aria-hidden="true">+</span>
+      Ny note
+    </button>
+
+    <!-- Sektion header -->
+    <div class="section-header">
+      <span class="section-title">Mine noter</span>
+      <span id="note-count" class="note-count" aria-live="polite">0 noter</span>
+    </div>
+
+    <!-- Fastgjorte header -->
+    <div id="pinned-header" class="section-header" style="display:none; margin-top:4px;">
+      <span class="section-title">📌 Fastgjorte</span>
+    </div>
+
+    <!-- Noteliste -->
+    <div id="notes-list" class="notes-list" role="list" aria-label="Noteliste">
+      <!-- Udfyldes af JS -->
+    </div>
+
+    <!-- Tom tilstand -->
+    <div id="empty-state" class="empty-state" style="display:none;" role="status">
+      <div id="empty-icon" class="empty-icon">📝</div>
+      <h3 id="empty-title">Ingen noter endnu</h3>
+      <p id="empty-desc">Tryk "+ Ny note" for at oprette din første note</p>
+    </div>
+
+  </main>
+
+  <!-- ── FAB ── -->
+  <button id="fab-new-note" class="fab" aria-label="Opret ny note">+</button>
+
+  <!-- ── TILBAGE TIL TOP ── -->
+  <button id="back-to-top" class="back-to-top" aria-label="Scroll til toppen" title="Til toppen">↑</button>
+
+</div><!-- /#app -->
+
+
+<!-- ══════════════════════════════════════════════
+     MODAL: NY NOTE
+══════════════════════════════════════════════ -->
+<div id="modal-new-note" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="new-note-title">
+  <div class="modal">
+    <div class="modal-drag" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 id="new-note-title" class="modal-title">📝 Ny note</h2>
+      <button class="btn-icon" onclick="closeModal('new-note')" aria-label="Luk">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Titel -->
+      <div class="form-group">
+        <label class="form-label" for="new-title">Titel</label>
+        <input id="new-title"
+               type="text"
+               class="form-input"
+               placeholder="Hvad handler noten om?"
+               maxlength="120"
+               autocomplete="off" />
+      </div>
+
+      <!-- Indhold -->
+      <div class="form-group">
+        <label class="form-label" for="new-body">Note</label>
+        <textarea id="new-body"
+                  class="form-textarea"
+                  placeholder="Skriv din note her… (Ctrl+Enter for at gemme)"
+                  rows="6"></textarea>
+      </div>
+
+      <!-- Kategori -->
+      <div class="form-group">
+        <label class="form-label">Kategori</label>
+        <div id="new-cat-grid" class="cat-select-grid">
+          <!-- Udfyldes af JS -->
+        </div>
+      </div>
+
+      <!-- Mikrofon (deaktiveret v1.0) -->
+      <div class="form-group">
+        <label class="form-label">Tale-til-tekst</label>
+        <div class="mic-section">
+          <div class="mic-btn-disabled" aria-hidden="true">🎙️</div>
+          <p class="mic-label">Automatisk tale-til-tekst kommer i Version 1.1</p>
+          <span class="version-badge">Kommer i v1.1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="btn-cancel-new" class="btn btn-secondary" style="flex:1">Annuller</button>
+      <button id="btn-save-new"   class="btn btn-primary"   style="flex:2">💾 Gem note</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL: VIS NOTE
+══════════════════════════════════════════════ -->
+<div id="modal-view-note" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="view-note-heading">
+  <div class="modal">
+    <div class="modal-drag" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 id="view-note-heading" class="modal-title note-view-title">Note</h2>
+      <button id="btn-close-view" class="btn-icon" aria-label="Luk">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="note-view-meta">
+        <span class="card-date note-view-date"></span>
+        <span class="note-view-cat"></span>
+      </div>
+
+      <p class="note-view-content"></p>
+
+      <!-- Handlinger -->
+      <div class="note-view-actions" role="group" aria-label="Notehandlinger">
+        <button class="view-action-btn" data-view-action="edit" aria-label="Rediger note">
+          <span class="btn-emoji">✏️</span>
+          <span>Rediger</span>
+        </button>
+        <button class="view-action-btn" data-view-action="pin" aria-label="Fastgør / løsn note">
+          <span class="btn-emoji">📍</span>
+          <span class="btn-label">Fastgør</span>
+        </button>
+        <button class="view-action-btn" data-view-action="share" aria-label="Del note">
+          <span class="btn-emoji">↗️</span>
+          <span>Del</span>
+        </button>
+        <button class="view-action-btn" data-view-action="prompt" aria-label="Lav AI prompt">
+          <span class="btn-emoji">✨</span>
+          <span>Prompt</span>
+        </button>
+      </div>
+
+      <div style="margin-top:var(--space-md)">
+        <button class="btn btn-danger btn-full btn-sm" data-view-action="delete">
+          🗑️ Slet note
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL: REDIGER NOTE
+══════════════════════════════════════════════ -->
+<div id="modal-edit-note" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-note-title">
+  <div class="modal">
+    <div class="modal-drag" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 id="edit-note-title" class="modal-title">✏️ Rediger note</h2>
+      <button class="btn-icon" onclick="closeModal('edit-note')" aria-label="Luk">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="edit-title">Titel</label>
+        <input id="edit-title" type="text" class="form-input"
+               placeholder="Notetitel" maxlength="120" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit-body">Note</label>
+        <textarea id="edit-body" class="form-textarea"
+                  placeholder="Skriv din note her…" rows="6"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kategori</label>
+        <div id="edit-cat-grid" class="cat-select-grid">
+          <!-- Udfyldes af JS -->
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="btn-cancel-edit" class="btn btn-secondary" style="flex:1">Annuller</button>
+      <button id="btn-save-edit"   class="btn btn-primary"   style="flex:2">💾 Gem ændringer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL: PROMPT-GENERATOR
+══════════════════════════════════════════════ -->
+<div id="modal-prompt" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="prompt-modal-title">
+  <div class="modal">
+    <div class="modal-drag" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 id="prompt-modal-title" class="modal-title">✨ Prompt-generator</h2>
+      <button id="btn-close-prompt" class="btn-icon" aria-label="Luk">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <p style="font-size:0.875rem;color:var(--grey-400);margin-bottom:var(--space-md);">
+        Kopiér denne prompt og indsæt den i ChatGPT, Claude eller et andet AI-system.
+      </p>
+
+      <div class="prompt-section">
+        <div class="prompt-section-title">📌 Opgave</div>
+        <p class="prompt-text prompt-task"></p>
+      </div>
+      <div class="divider"></div>
+
+      <div class="prompt-section">
+        <div class="prompt-section-title">📋 Baggrund</div>
+        <p class="prompt-text prompt-background"></p>
+      </div>
+      <div class="divider"></div>
+
+      <div class="prompt-section">
+        <div class="prompt-section-title">✅ Krav</div>
+        <p class="prompt-text prompt-requirements" style="white-space:pre-line"></p>
+      </div>
+      <div class="divider"></div>
+
+      <div class="prompt-section">
+        <div class="prompt-section-title">🚀 Næste skridt</div>
+        <p class="prompt-text prompt-nextsteps" style="white-space:pre-line"></p>
+      </div>
+
+      <!-- Skjult textarea til kopiering -->
+      <textarea id="prompt-full-text" style="position:absolute;left:-9999px;opacity:0"
+                aria-hidden="true" readonly tabindex="-1"></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button id="btn-close-prompt-back" class="btn btn-secondary" onclick="document.getElementById('btn-close-prompt').click()">
+        ← Tilbage
+      </button>
+      <button id="btn-copy-prompt" class="btn btn-primary" style="flex:2">
+        📋 Kopiér prompt
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL: PRIVATLIV & SIKKERHED (GDPR)
+══════════════════════════════════════════════ -->
+<div id="modal-gdpr" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="gdpr-modal-title">
+  <div class="modal">
+    <div class="modal-drag" aria-hidden="true"></div>
+    <div class="modal-header">
+      <h2 id="gdpr-modal-title" class="modal-title">🔒 Privatliv &amp; Sikkerhed</h2>
+      <button id="btn-close-gdpr" class="btn-icon" aria-label="Luk">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Version info -->
+      <div style="text-align:center;margin-bottom:var(--space-lg);">
+        <div class="brand-icon" style="margin:0 auto var(--space-sm);width:48px;height:48px;font-size:1.5rem;">📝</div>
+        <h3 style="font-size:1.125rem;">NoteScan AI</h3>
+        <p style="color:var(--grey-500);font-size:0.8125rem;">Version 1.0.0 · Tal. Gem. Handl.</p>
+      </div>
+
+      <!-- GDPR punkter -->
+      <div class="gdpr-item">
+        <div class="gdpr-icon">🏠</div>
+        <div class="gdpr-text">
+          <h4>Ingen cloud-lagring</h4>
+          <p>Dine noter gemmes udelukkende på denne enhed i browserens localStorage. Intet sendes til nogen server.</p>
+        </div>
+      </div>
+
+      <div class="gdpr-item">
+        <div class="gdpr-icon">🚫</div>
+        <div class="gdpr-text">
+          <h4>Ingen tracking</h4>
+          <p>Vi bruger ingen analytics, ingen cookies og ingen sporingsværktøjer. Du er anonym.</p>
+        </div>
+      </div>
+
+      <div class="gdpr-item">
+        <div class="gdpr-icon">🍪</div>
+        <div class="gdpr-text">
+          <h4>Ingen cookies</h4>
+          <p>NoteScan AI anvender ikke cookies. Al data håndteres i localStorage – kun på din enhed.</p>
+        </div>
+      </div>
+
+      <div class="gdpr-item">
+        <div class="gdpr-icon">🔐</div>
+        <div class="gdpr-text">
+          <h4>Ingen persondata sendes</h4>
+          <p>Titler, noter og kategorier forbliver på din enhed. NoteScan AI har adgang til intet.</p>
+        </div>
+      </div>
+
+      <div class="gdpr-item">
+        <div class="gdpr-icon">📱</div>
+        <div class="gdpr-text">
+          <h4>Kun på din enhed</h4>
+          <p>Dine noter er kun tilgængelige på den enhed, du skriver dem på. Ingen synkronisering i v1.0.</p>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Statistik -->
+      <div style="text-align:center;padding:var(--space-md);background:rgba(255,255,255,0.04);border-radius:var(--radius-md);margin-bottom:var(--space-md);">
+        <p style="font-size:1.5rem;font-weight:700;" id="gdpr-note-count">0</p>
+        <p style="font-size:0.8125rem;color:var(--grey-500);">noter gemt lokalt på din enhed</p>
+      </div>
+
+      <!-- Handlinger -->
+      <div class="gdpr-actions">
+        <button id="btn-export" class="btn btn-secondary btn-full">
+          📥 Eksporter noter (JSON)
+        </button>
+        <button id="btn-delete-all" class="btn btn-danger btn-full">
+          🗑️ Slet alle noter
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Roadmap kort -->
+      <div style="padding:var(--space-md);background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.15);border-radius:var(--radius-md);">
+        <p style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent-blue-light);margin-bottom:var(--space-sm);">
+          🗺️ Kommende versioner
+        </p>
+        <p style="font-size:0.8125rem;color:var(--grey-400);line-height:1.7;">
+          <strong style="color:var(--white);">v1.1</strong> – Tale-til-tekst, AI-resume, AI-prompt<br>
+          <strong style="color:var(--white);">v2.0</strong> – Login, cloud sync, projekter, påmindelser<br>
+          <strong style="color:var(--white);">v3.0</strong> – App Store, Google Play, AI-assistent
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CONFIRM DIALOG
+══════════════════════════════════════════════ -->
+<div id="confirm-overlay" class="confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title-el">
+  <div class="confirm-dialog">
+    <div class="confirm-icon" aria-hidden="true">⚠️</div>
+    <h3 id="confirm-title-el" class="confirm-title">Er du sikker?</h3>
+    <p class="confirm-message">Denne handling kan ikke fortrydes.</p>
+    <div class="confirm-buttons">
+      <button id="confirm-cancel" class="btn btn-secondary">Annuller</button>
+      <button id="confirm-ok"     class="btn btn-danger">Bekræft</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TOAST CONTAINER
+══════════════════════════════════════════════ -->
+<div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+<!-- ══════════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════════ -->
+<script src="app.js"></script>
+
+</body>
+</html>
